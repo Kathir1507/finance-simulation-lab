@@ -1,0 +1,36 @@
+name: Update market data
+
+on:
+  schedule:
+    - cron: "43 12 * * 1-5" # 18:13 in India, after the NSE close
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/market-data.yml"]
+
+permissions:
+  contents: write
+
+concurrency: market-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r scripts/requirements.txt
+      - run: python -m unittest discover -s scripts
+      - run: python scripts/fetch_nifty.py
+      - name: Save new days
+        run: |
+          git add data/nifty.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Nifty 50 daily moves"
+          git pull --rebase origin main
+          git push

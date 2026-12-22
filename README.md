@@ -15,6 +15,17 @@ It runs in the browser with no build step, no dependencies and no account.
 
 Each scenario has a number. Share it, and someone else faces the same starting conditions.
 
+## Real market data
+
+Options week can replay a real Nifty 50 week. You trade five actual sessions without knowing which week they are, and the debrief reveals the dates.
+
+A GitHub Action runs `scripts/fetch_nifty.py` after each NSE close. It uses [yfinance](https://github.com/ranaroussi/yfinance) to fetch the index and appends new daily percentage moves to `data/nifty.json`. Saved days are never rewritten. If Yahoo returns nothing or something implausible, the job fails and the site keeps the last good file.
+
+- **Real:** each day's close-to-close move.
+- **Modelled:** movement within the day, and all option prices. Implied volatility starts from the previous 20 days plus 10%.
+
+yfinance is unofficial and not affiliated with Yahoo. Yahoo's data is intended for personal use, so check its terms before reusing the file.
+
 ## Run it
 
 ```bash
@@ -27,6 +38,7 @@ Then open http://localhost:8080. The page uses JavaScript modules, so opening `i
 
 ```bash
 npm test
+npm run test:data
 ```
 
 This needs Node 22 or later. The tests check the models against reference values (Black-Scholes, put-call parity, a growing perpetuity, IRR). They also play hundreds of seeded games to confirm that good decisions beat bad ones.
@@ -38,7 +50,7 @@ This needs Node 22 or later. The tests check the models against reference values
 
 ## Simplifications
 
-- **All data is simulated.** There are no live prices, and rival desks, bidders and boards follow simple rules.
+- **Data is simulated**, except for real Nifty weeks. There are no live prices, and rival desks, bidders and boards follow simple rules.
 - **Options:** European exercise, zero interest rates, scenario-based margin and simplified charges. These are not any exchange’s real rules.
 - **LBO:** full cash sweep, interest on opening balances, and a fixed 10.5x exit multiple.
 - **M&A:** a five-year DCF with constant growth. Both sides’ earn-out odds are fixed.

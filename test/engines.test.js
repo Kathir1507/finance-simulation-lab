@@ -75,6 +75,33 @@ test('fno: buying or selling the straddle is roughly fair on average', () => {
   near(mean(seeds.map(x => run(x, 1))), 0, 4000);
 });
 
+// Made-up history with weekends, in the same shape as data/nifty.json.
+const fakeDays = (n = 3000) => { const r = rng(9), out = []; for (let t = Date.UTC(2012, 0, 2); out.length < n; t += 864e5) if (new Date(t).getUTCDay() % 6) out.push([new Date(t).toISOString().slice(0, 10), +(r.normal()).toFixed(3)]); return out; };
+test('fno real week: each session ends on the actual daily move', () => {
+  const days = fakeDays();
+  for (const x of seeds) {
+    const s = fno.newFno(x, days), open = s.spot; let level = open;
+    for (const m of s.week.moves) { for (let i = 0; i < fno.PER_DAY; i++) fno.advance(s); level *= 1 + m; near(s.spot, level, 1e-6); }
+    assert.ok(s.over); assert.equal(s.eventMove, undefined);
+  }
+});
+test('fno real week: attribution adds up and the debrief names the dates', () => {
+  const days = fakeDays();
+  for (const x of seeds) {
+    const s = fno.newFno(x, days), k = s.strikes[3];
+    fno.trade(s, `CE${k}`, 1); fno.trade(s, `PE${k}`, 1);
+    while (!s.over) fno.advance(s);
+    const a = s.attribution; near(a.spot + a.time + a.vol + a.cost, fno.equity(s) - fno.CAPITAL, 1);
+    const d = fno.debrief(s); okScore(d); assert.match(d.lines[0], /Nifty 50 from \d+ \w+ 20\d\d/);
+  }
+});
+test('fno real week: new days do not change old scenarios, and long gaps are skipped', () => {
+  const days = fakeDays(3005), before = days.slice(0, 3000);
+  const moved = seeds.filter(x => fno.pickWeek(x, days).from !== fno.pickWeek(x, before).from).length;
+  assert.ok(moved <= 2, `${moved} of 200 moved`);
+  assert.equal(fno.pickWeek(1, days.slice(0, 10)), null);
+});
+
 test('lbo: debt lifts base returns and causes breaches in a downturn', () => {
   const low = { multiple: 9.5, senior: 2.5, mezz: 0 }, high = { multiple: 9.5, senior: 4.5, mezz: 1.5 };
   assert.ok(lbo.model(high).irr > lbo.model(low).irr);

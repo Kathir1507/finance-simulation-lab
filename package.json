@@ -6,6 +6,7 @@
   "description": "Six playable finance simulations: order book, macro shocks, options, LBO, M&A and capital allocation.",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test"
+    "test": "node --test",
+    "test:data": "python3 -m unittest discover -s scripts"
   }
 }
