@@ -24,13 +24,21 @@ jobs:
           python-version: "3.13"
       - run: pip install -r scripts/requirements.txt
       - run: python -m unittest discover -s scripts
-      - run: python scripts/fetch_nifty.py
+      - id: nifty
+        continue-on-error: true # one source failing must not block the other
+        run: python scripts/fetch_nifty.py
+      - id: sec
+        continue-on-error: true
+        run: python scripts/fetch_sec.py
       - name: Save new days
         run: |
-          git add data/nifty.json
+          git add data
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update Nifty 50 daily moves"
+          git commit -m "Update market data"
           git pull --rebase origin main
           git push
+      - name: Report failed sources
+        if: steps.nifty.outcome == 'failure' || steps.sec.outcome == 'failure'
+        run: exit 1

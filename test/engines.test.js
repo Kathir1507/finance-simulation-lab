@@ -156,3 +156,32 @@ test('capital: haircutting forecasts beats doing nothing; reckless borrowing bre
   assert.ok(mean(seeds.map(x => cap.finalValue(run(x, picky)) / cap.finalValue(cap.benchmark(x)))) > 1.03);
   assert.ok(mean(seeds.map(x => run(x, () => ({ fund: [true, true], debt: 150, equity: -100 })).breaches)) > 0.5);
 });
+
+// Filed figures in $m, rounded. Kept here so the tests do not depend on the live data file.
+const FILED = [
+  { name: 'Light capex', revenue: 1868, ebitda: 268, capex: 43, da: 54, fcf: 212, debt: 72, cash: 188 },
+  { name: 'Heavy capex', revenue: 5878, ebitda: 681, capex: 388, da: 207, fcf: 342, debt: 0, cash: 135 },
+  { name: 'Large', revenue: 11693, ebitda: 1945, capex: 455, da: 504, fcf: 1823, debt: 5400, cash: 926 },
+];
+test('lbo real company: heavy capex lowers returns, and rivals bid less for it', () => {
+  const [light, heavy] = FILED.map(lbo.fromFiling), d = { multiple: 9, senior: 3.5, mezz: 1 };
+  assert.ok(lbo.model(d, lbo.BASE_CASE, light).irr > lbo.model(d, lbo.BASE_CASE, heavy).irr + 0.03);
+  assert.ok(lbo.suitable(FILED[0]) && !lbo.suitable(FILED[1]));
+  assert.ok(lbo.fairMultiple(light) > lbo.fairMultiple(heavy) + 1);
+  near(lbo.model({ ...d, multiple: lbo.fairMultiple(heavy) }, lbo.BASE_CASE, heavy).irr, 0.165, 1e-3);
+});
+test('lbo and mna: real companies play to a clean finish', () => {
+  for (const c of FILED) for (const x of seeds) {
+    const s = lbo.newLbo(x, lbo.fromFiling(c)); let p = lbo.topRival(s).bid + 0.3;
+    while (!s.over) { lbo.bid(s, { multiple: p, senior: 3.5, mezz: 1 }); p += 0.4; }
+    okScore(lbo.debrief(s));
+    const n = mna.newMna(x, mna.fromFiling(c)); let q = n.market * 1.18;
+    while (!n.over) { mna.offer(n, { price: q, cash: 0.8, earnout: 0.15, fee: 0.02 }); q *= 1.05; }
+    okScore(mna.debrief(n)); assert.match(mna.debrief(n).lines[0], /\$|ended/);
+  }
+});
+test('mna real company: value scales with cash flow and net cash adds to equity', () => {
+  const a = { growth: 0.05, wacc: 0.095, synergy: 0 }, co = { cur: '$', fcf: 120, netDebt: 300, synergy: 0 };
+  near(mna.dcf(a, co).standalone, 2 * mna.dcf(a).standalone, 1e-6);
+  near(mna.dcf(a, { ...co, netDebt: -50 }).standalone - mna.dcf(a, co).standalone, 350, 1e-6);
+});

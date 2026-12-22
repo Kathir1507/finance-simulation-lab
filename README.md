@@ -15,7 +15,9 @@ It runs in the browser with no build step, no dependencies and no account.
 
 Each scenario has a number. Share it, and someone else faces the same starting conditions.
 
-## Real market data
+## Real data
+
+### Nifty 50 weeks
 
 Options week can replay a real Nifty 50 week. You trade five actual sessions without knowing which week they are, and the debrief reveals the dates.
 
@@ -25,6 +27,15 @@ Real weeks also show 20 and 50-day averages, Bollinger Bands and RSI, calculated
 
 - **Real:** each day's close-to-close move.
 - **Modelled:** movement within the day, and all option prices. Implied volatility starts from the previous 20 days plus 10%.
+
+### Real companies
+
+LBO auction and M&A deal can use real US companies. `scripts/fetch_sec.py` reads each one's latest annual report from [SEC EDGAR](https://www.sec.gov/search-filings), which is public information, and saves the figures to `data/companies.json`. A company is dropped if a figure is missing or if operating cash flow is far from EBITDA, because that usually means a write-down has distorted EBITDA.
+
+- **Real:** revenue, EBITDA (operating income plus depreciation and amortisation, with no adjustments), capex, free cash flow, debt excluding leases, and cash.
+- **Invented:** prices, market values, bidders, boards, synergies and future performance. None of these companies is known to be for sale, and none is linked to this project.
+
+### Terms
 
 yfinance is unofficial and not affiliated with Yahoo. Yahoo's data is intended for personal use, so check its terms before reusing the file.
 
@@ -52,7 +63,7 @@ This needs Node 22 or later. The tests check the models against reference values
 
 ## Simplifications
 
-- **Data is simulated**, except for real Nifty weeks. There are no live prices, and rival desks, bidders and boards follow simple rules.
+- **Data is simulated**, except for real Nifty weeks and company filings. There are no live prices, and rival desks, bidders and boards follow simple rules.
 - **Options:** European exercise, zero interest rates, scenario-based margin and simplified charges. These are not any exchange’s real rules.
 - **LBO:** full cash sweep, interest on opening balances, and a fixed 10.5x exit multiple.
 - **M&A:** a five-year DCF with constant growth. Both sides’ earn-out odds are fixed.
