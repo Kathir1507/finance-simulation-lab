@@ -1,1 +1,49 @@
-# finance-simulation-lab
+# Finance simulation lab
+
+Six playable simulators for practising finance decisions under pressure. Each session ends with a score and a debrief on what helped or hurt you.
+
+It runs in the browser with no build step, no dependencies and no account.
+
+| Simulator | What you practise |
+|---|---|
+| Order book | Walking a live book, quoting both sides, pricing block tenders, managing inventory |
+| Macro shocks | Reading a headline against consensus, choosing a side and size in 12 seconds |
+| Options week | Futures and options through a scheduled event: time decay, volatility collapse, margin |
+| LBO auction | Price and debt package against rival bidders, then five years of covenant tests |
+| M&A deal | DCF valuation, then negotiating price, stock, earn-out and break fee |
+| Capital plan | Eight quarters of projects, debt, buybacks and share issues through a slump |
+
+Each scenario has a number. Share it, and someone else faces the same starting conditions.
+
+## Run it
+
+```bash
+npm start
+```
+
+Then open http://localhost:8080. The page uses JavaScript modules, so opening `index.html` directly from disk will not work.
+
+## Test it
+
+```bash
+npm test
+```
+
+This needs Node 22 or later. The tests check the models against reference values (Black-Scholes, put-call parity, a growing perpetuity, IRR). They also play hundreds of seeded games to confirm that good decisions beat bad ones.
+
+## How it is built
+
+- `js/engine/` holds the models. They are plain functions with seeded randomness and no page code.
+- `js/ui/` holds one screen per simulator, plus shared charts and controls in `kit.js`.
+
+## Simplifications
+
+- **All data is simulated.** There are no live prices, and rival desks, bidders and boards follow simple rules.
+- **Options:** European exercise, zero interest rates, scenario-based margin and simplified charges. These are not any exchange’s real rules.
+- **LBO:** full cash sweep, interest on opening balances, and a fixed 10.5x exit multiple.
+- **M&A:** a five-year DCF with constant growth. Both sides’ earn-out odds are fixed.
+- **Capital plan:** fair value uses a fixed 8x EBITDA multiple.
+
+The topic list was inspired by commercial training simulations. This is an independent project with its own code and scenarios, and is not affiliated with any of them.
+
+For practice only. This is not investment advice.
