@@ -21,7 +21,7 @@ export function plot(svg, { series, marks = [], yf = v => num(v), xf = null, zer
   const grid = [0.1, 0.5, 0.9].map(f => y0 + (y1 - y0) * f).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${yf(v)}</text>`).join('');
   const base = zero ? `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` : '';
   const lines = series.map(s => `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="6 5"' : ''} points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('');
-  const vs = marks.map(m => `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${H - B}" stroke="var(--brown)" stroke-dasharray="3 4"/><text x="${X(m.x) + (X(m.x) > W * 0.7 ? -5 : 5)}" y="${T + 2}" text-anchor="${X(m.x) > W * 0.7 ? 'end' : 'start'}" style="fill:var(--brown)">${m.label}</text>`).join('');
+  const vs = marks.map(m => `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${H - B}" stroke="var(--mark)" stroke-dasharray="3 4"/><text x="${X(m.x) + (X(m.x) > W * 0.7 ? -5 : 5)}" y="${T + 2}" text-anchor="${X(m.x) > W * 0.7 ? 'end' : 'start'}" style="fill:var(--mark)">${m.label}</text>`).join('');
   const xt = xf ? [x0, (x0 + x1) / 2, x1].map((v, i) => `<text x="${X(v)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][i]}">${xf(v)}</text>`).join('') : '';
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = grid + base + lines + vs + xt;

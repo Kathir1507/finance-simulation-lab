@@ -85,7 +85,7 @@ function play(el, seed, days, done) {
     const xf = v => v < 0 ? `${Math.round(-v)} days before` : 'Now', marks = [{ x: 0, label: 'Week starts' }];
     plot($('f-ix'), { series: [...series, price].filter(x => x.pts.length), marks, xf: v => v === rows[0].x || v > -1 ? xf(v === rows[0].x ? v : 0) : '' });
     $('f-ixkey').innerHTML = key(items);
-    const strength = line('rsi', 'var(--brown)');
+    const strength = line('rsi', 'var(--mark)');
     $('f-rsibox').hidden = !shown.rsi || !strength.pts.length;
     if ($('f-rsibox').hidden) return;
     const flat = v => ({ pts: [[rows[0].x, v], [rows.at(-1).x, v]], color: 'var(--line)', dash: true });
