@@ -2,9 +2,12 @@
 
 SEC filings are public information. The SEC asks automated clients to name a contact.
 """
+import gzip
 import json
+import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -80,10 +83,23 @@ def extract(facts):
     return row
 
 
+def body(res):
+    data = res.read()
+    return gzip.decompress(data) if res.headers.get("Content-Encoding") == "gzip" else data
+
+
 def download(cik):
-    req = urllib.request.Request(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json", headers={"User-Agent": AGENT})
-    with urllib.request.urlopen(req, timeout=60) as res:
-        return json.load(res)
+    # Headers as documented at https://www.sec.gov/os/accessing-edgar-data
+    req = urllib.request.Request(
+        f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
+        headers={"User-Agent": AGENT, "Accept-Encoding": "gzip"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as res:
+            return json.loads(body(res))
+    except urllib.error.HTTPError as err:
+        reason = re.sub(r"<(style|script).*?</\1>|<[^>]+>|\s+", " ", body(err).decode("utf-8", "replace"), flags=re.S)
+        raise OSError(f"HTTP {err.code}: {' '.join(reason.split())[:500]}") from err
 
 
 def main():
