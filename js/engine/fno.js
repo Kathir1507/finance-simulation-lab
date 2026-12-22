@@ -1,6 +1,7 @@
 // Index futures and options over one expiry week. Two modes: a simulated week with a
 // scheduled event in the middle, or a replay of a real week's daily moves.
 import { rng, normCdf, score } from './util.js';
+import { analyse, SIGNALS } from './indicators.js';
 
 export const LOT = 50, STEPS = 30, PER_DAY = 6, EVENT_STEP = 15, CAPITAL = 500000, STRIKE_GAP = 200;
 const YEAR = 252 * PER_DAY, BASE_VOL = 0.125, EVENT_SD = 0.013;
@@ -23,7 +24,7 @@ export function pickWeek(seed, days) {
     if (at < LOOKBACK || week.length < 5 || span(week[0][0], week[4][0]) > 8) continue;
     const past = days.slice(at - LOOKBACK, at).map(d => d[1] / 100);
     const vol = Math.sqrt(past.reduce((a, x) => a + x * x, 0) / LOOKBACK * 252);
-    return { from: week[0][0], to: week[4][0], moves: week.map(d => d[1] / 100), vol: Math.max(0.07, vol * 1.1) };
+    return { at, from: week[0][0], to: week[4][0], moves: week.map(d => d[1] / 100), vol: Math.max(0.07, vol * 1.1) };
   }
   return null;
 }
@@ -42,7 +43,7 @@ export function newFno(seed, days = null) {
   const gap = week && week.vol > 0.25 ? STRIKE_GAP * 2 : STRIKE_GAP; // wild weeks need wider strikes
   const atm = Math.round(spot / gap) * gap;
   return {
-    seed, r, week, path: week && hourlyPath(r, week), vols: week ? { base: week.vol, eventSd: 0 } : SIMULATED, step: 0, spot, volShift: 0, realised: r.between(0.4, 1.7), cash: CAPITAL, positions: {}, hist: [spot],
+    seed, r, week, open: spot, ta: week && analyse(days), path: week && hourlyPath(r, week), vols: week ? { base: week.vol, eventSd: 0 } : SIMULATED, step: 0, spot, volShift: 0, realised: r.between(0.4, 1.7), cash: CAPITAL, positions: {}, hist: [spot],
     strikes: [-3, -2, -1, 0, 1, 2, 3].map(i => atm + i * gap),
     attribution: { spot: 0, time: 0, vol: 0, cost: 0 }, called: false, over: false, heldEvent: null,
   };
@@ -149,6 +150,26 @@ export function greeks(s) {
 // Profit at expiry for a given final index level.
 export const expiryPnl = (s, level) => s.cash - CAPITAL + marked(s.positions, level, STEPS, 0);
 
+// Daily closes and indicators up to the last finished session, scaled to this game's index level.
+// x = 0 is the close before the week starts.
+export function indicators(s, back = 60) {
+  const { at } = s.week, last = at - 1, k = s.open / s.ta.close[last], end = last + Math.floor(s.step / PER_DAY), rows = [];
+  const scale = v => v === null ? null : v * k;
+  for (let i = Math.max(0, last - back); i <= end; i++) {
+    const b = s.ta.bands[i];
+    rows.push({ x: i - last, close: s.ta.close[i] * k, fast: scale(s.ta.fast[i]), slow: scale(s.ta.slow[i]), upper: b && b.upper * k, lower: b && b.lower * k, rsi: s.ta.strength[i], signal: s.ta.signal[i] });
+  }
+  return rows;
+}
+
+function signalLine(s) {
+  const name = s.ta.signal[s.week.at - 1];
+  if (!name) return [];
+  const { dir, text } = SIGNALS[name], rec = s.ta.record[name], total = s.week.moves.reduce((a, m) => a * (1 + m), 1) - 1;
+  const base = dir > 0 ? s.ta.all.up / s.ta.all.n : 1 - s.ta.all.up / s.ta.all.n, p = x => `${Math.round(x * 100)}%`;
+  return [`The chart started ${text}. This time that was ${(total > 0) === (dir > 0) ? 'right' : 'wrong'}. Across the whole history it was right ${p(rec.right / rec.n)} of the time over five days, against ${p(base)} for always guessing ${dir > 0 ? 'up' : 'down'}.`];
+}
+
 const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 function reveal(s) {
   if (!s.week) return [];
@@ -158,6 +179,7 @@ function reveal(s) {
   return [
     `This was the Nifty 50 from ${day(from)} to ${day(to)}. It ${total >= 0 ? 'rose' : 'fell'} ${pc(total)}, with a biggest daily move of ${big < 0 ? '−' : '+'}${pc(big)}.`,
     `Options were priced for a typical week of ${pc(implied)}. The daily moves added up to ${pc(actual)} on the same measure, so ${actual > implied ? 'buyers' : 'sellers'} of volatility had the edge.`,
+    ...signalLine(s),
   ];
 }
 

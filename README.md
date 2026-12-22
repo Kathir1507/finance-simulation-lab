@@ -21,6 +21,8 @@ Options week can replay a real Nifty 50 week. You trade five actual sessions wit
 
 A GitHub Action runs `scripts/fetch_nifty.py` after each NSE close. It uses [yfinance](https://github.com/ranaroussi/yfinance) to fetch the index and appends new daily percentage moves to `data/nifty.json`. Saved days are never rewritten. If Yahoo returns nothing or something implausible, the job fails and the site keeps the last good file.
 
+Real weeks also show 20 and 50-day averages, Bollinger Bands and RSI, calculated from those daily moves. The debrief compares the opening signal with how often it has worked across the whole history.
+
 - **Real:** each day's close-to-close move.
 - **Modelled:** movement within the day, and all option prices. Implied volatility starts from the previous 20 days plus 10%.
 

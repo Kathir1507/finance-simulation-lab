@@ -4,6 +4,7 @@ import { irr, normCdf, rng } from '../js/engine/util.js';
 import * as desk from '../js/engine/desk.js';
 import * as macro from '../js/engine/macro.js';
 import * as fno from '../js/engine/fno.js';
+import * as ta from '../js/engine/indicators.js';
 import * as lbo from '../js/engine/lbo.js';
 import * as mna from '../js/engine/mna.js';
 import * as cap from '../js/engine/capital.js';
@@ -100,6 +101,25 @@ test('fno real week: new days do not change old scenarios, and long gaps are ski
   const moved = seeds.filter(x => fno.pickWeek(x, days).from !== fno.pickWeek(x, before).from).length;
   assert.ok(moved <= 2, `${moved} of 200 moved`);
   assert.equal(fno.pickWeek(1, days.slice(0, 10)), null);
+});
+
+test('indicators: averages, bands and RSI match worked examples', () => {
+  assert.deepEqual(ta.sma([1, 2, 3, 4], 2), [null, 1.5, 2.5, 3.5]);
+  const b = ta.bollinger([2, 4, 4, 4, 5, 5, 7, 9], 8)[7]; near(b.upper, 9, 1e-9); near(b.lower, 1, 1e-9);
+  // Wilder RSI, the widely published 14-day example series: first values 70.5, 66.2, 66.5.
+  const w = ta.rsi([44.34, 44.09, 44.15, 43.61, 44.33, 44.83, 45.10, 45.42, 45.84, 46.08, 45.89, 46.03, 45.61, 46.28, 46.28, 46.00, 46.03]);
+  assert.equal(w[13], null); near(w[14], 70.5, 0.1); near(w[15], 66.3, 0.15); near(w[16], 66.5, 0.15);
+});
+test('indicators: shown data never includes sessions still to come', () => {
+  const days = fakeDays();
+  for (const x of seeds) {
+    const s = fno.newFno(x, days);
+    for (let i = 0; i <= fno.STEPS; i++) {
+      const rows = fno.indicators(s); assert.equal(rows.at(-1).x, Math.floor(s.step / fno.PER_DAY));
+      if (s.step % fno.PER_DAY === 0) near(rows.at(-1).close, s.spot, 1e-6);
+      fno.advance(s);
+    }
+  }
 });
 
 test('lbo: debt lifts base returns and causes breaches in a downturn', () => {
